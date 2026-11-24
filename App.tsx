@@ -29,7 +29,15 @@ const CATEGORIES: ('ALL' | CheatCategory)[] = [
 ];
 
 const MainScreen: React.FC = () => {
-  const { catalog, userState, toggleUnlocked, toggleFavorite, openProModal } = useApp();
+  const {
+    catalog,
+    userState,
+    proPriceString,
+    toggleUnlocked,
+    toggleFavorite,
+    openProModal,
+  } = useApp();
+
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'ALL' | CheatCategory>('ALL');
   const [unlockedOnly, setUnlockedOnly] = useState(false);
@@ -57,7 +65,9 @@ const MainScreen: React.FC = () => {
 
   const handleCheatPress = (cheat: CheatEntry) => {
     if (!cheat.isFreeTier && !userState.isPro) {
-      openProModal(`Unlock all ${cheat.category.toLowerCase()} cheats + Couch Mode audio for $1.99.`);
+      openProModal(
+        `Unlock all ${cheat.category.toLowerCase()} cheats + Couch Mode audio for ${proPriceString}.`
+      );
       return;
     }
     setActiveCheat(cheat);
@@ -72,30 +82,38 @@ const MainScreen: React.FC = () => {
         <View>
           <Text style={styles.appTitle}>CouchCodes</Text>
           <Text style={styles.appSub}>
-            {catalog.gameTitle} • {userState.unlockedCheatIds.length}/{catalog.totalExpectedCheats} Unlocked
+            {catalog.gameTitle} • {userState.unlockedCheatIds.length}/
+            {catalog.totalExpectedCheats} Unlocked
           </Text>
         </View>
         {!userState.isPro && (
           <TouchableOpacity
             style={styles.proPill}
-            onPress={() => openProModal('Unlock all 61 cheats & voice readout forever.')}
+            onPress={() =>
+              openProModal('Unlock all 61 cheats & hands-free voice readout forever.')
+            }
           >
-            <Text style={styles.proPillText}>PRO $1.99</Text>
+            <Text style={styles.proPillText}>PRO {proPriceString}</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Search + Unlocked Filter */}
+      {/* Search + Usable Filter */}
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color="#64748B" />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search codes (e.g. Armor, Cash, Fire Truck)..."
+            placeholder="Search codes (e.g. Armor, Cash, Pumper)..."
             placeholderTextColor="#64748B"
             value={search}
             onChangeText={setSearch}
           />
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => setSearch('')} hitSlop={8}>
+              <Ionicons name="close-circle" size={18} color="#64748B" />
+            </TouchableOpacity>
+          )}
         </View>
         <View style={styles.toggleBox}>
           <Text style={styles.toggleLabel}>Usable</Text>
@@ -144,6 +162,7 @@ const MainScreen: React.FC = () => {
         </ScrollView>
       </View>
 
+      {/* Dynamic Pro Tip Banner */}
       <ProTipBanner selectedCategory={selectedCategory} />
 
       {/* Cheat List */}
@@ -162,9 +181,13 @@ const MainScreen: React.FC = () => {
             onToggleFavorite={() => toggleFavorite(item.id)}
           />
         )}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>No codes match your current filter.</Text>
+        }
         ListFooterComponent={
           <Text style={styles.disclaimer}>
-            Unofficial fan-made reference utility. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
+            Unofficial fan-made reference utility. Not affiliated with or endorsed by Rockstar
+            Games or Take-Two Interactive.
           </Text>
         }
       />
@@ -187,23 +210,44 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0F172A', paddingHorizontal: 16 },
+  container: {
+    flex: 1,
+    backgroundColor: '#0F172A',
+    paddingHorizontal: 16,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 12,
   },
-  appTitle: { color: '#F8FAFC', fontSize: 24, fontWeight: '900' },
-  appSub: { color: '#94A3B8', fontSize: 12, marginTop: 2 },
+  appTitle: {
+    color: '#F8FAFC',
+    fontSize: 24,
+    fontWeight: '900',
+  },
+  appSub: {
+    color: '#94A3B8',
+    fontSize: 12,
+    marginTop: 2,
+  },
   proPill: {
     backgroundColor: '#38BDF8',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
   },
-  proPillText: { color: '#0F172A', fontWeight: '800', fontSize: 12 },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
+  proPillText: {
+    color: '#0F172A',
+    fontWeight: '800',
+    fontSize: 12,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
   searchBox: {
     flex: 1,
     flexDirection: 'row',
@@ -214,11 +258,29 @@ const styles = StyleSheet.create({
     height: 44,
     gap: 8,
   },
-  searchInput: { flex: 1, color: '#F8FAFC', fontSize: 14 },
-  toggleBox: { alignItems: 'center' },
-  toggleLabel: { color: '#94A3B8', fontSize: 10, fontWeight: '700', marginBottom: 2 },
-  chaosSection: { marginBottom: 12 },
-  sectionLabel: { color: '#64748B', fontSize: 10, fontWeight: '800', marginBottom: 6 },
+  searchInput: {
+    flex: 1,
+    color: '#F8FAFC',
+    fontSize: 14,
+  },
+  toggleBox: {
+    alignItems: 'center',
+  },
+  toggleLabel: {
+    color: '#94A3B8',
+    fontSize: 10,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  chaosSection: {
+    marginBottom: 12,
+  },
+  sectionLabel: {
+    color: '#64748B',
+    fontSize: 10,
+    fontWeight: '800',
+    marginBottom: 6,
+  },
   chaosChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -231,7 +293,11 @@ const styles = StyleSheet.create({
     marginRight: 8,
     gap: 6,
   },
-  chaosChipText: { color: '#F8FAFC', fontSize: 12, fontWeight: '700' },
+  chaosChipText: {
+    color: '#F8FAFC',
+    fontSize: 12,
+    fontWeight: '700',
+  },
   catPill: {
     backgroundColor: '#1E293B',
     paddingHorizontal: 14,
@@ -240,9 +306,23 @@ const styles = StyleSheet.create({
     marginRight: 8,
     justifyContent: 'center',
   },
-  catPillActive: { backgroundColor: '#38BDF8' },
-  catText: { color: '#94A3B8', fontSize: 12, fontWeight: '700' },
-  catTextActive: { color: '#0F172A' },
+  catPillActive: {
+    backgroundColor: '#38BDF8',
+  },
+  catText: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  catTextActive: {
+    color: '#0F172A',
+  },
+  emptyText: {
+    color: '#94A3B8',
+    textAlign: 'center',
+    marginTop: 40,
+    fontSize: 14,
+  },
   disclaimer: {
     color: '#64748B',
     fontSize: 11,

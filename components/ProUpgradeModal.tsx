@@ -1,10 +1,24 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 
 export const ProUpgradeModal: React.FC = () => {
-  const { proModalReason, closeProModal, unlockPro } = useApp();
+  const {
+    proModalReason,
+    proPriceString,
+    isPurchasing,
+    closeProModal,
+    unlockPro,
+    restorePurchases,
+  } = useApp();
 
   return (
     <Modal visible={!!proModalReason} transparent animationType="fade">
@@ -12,12 +26,12 @@ export const ProUpgradeModal: React.FC = () => {
         <View style={styles.sheet}>
           <View style={styles.headerRow}>
             <Text style={styles.badge}>ONE-TIME UPGRADE</Text>
-            <TouchableOpacity onPress={closeProModal} hitSlop={10}>
+            <TouchableOpacity onPress={closeProModal} hitSlop={10} disabled={isPurchasing}>
               <Ionicons name="close" size={24} color="#94A3B8" />
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.title}>CouchCodes Pro — $1.99</Text>
+          <Text style={styles.title}>CouchCodes Pro — {proPriceString}</Text>
           <Text style={styles.subtitle}>{proModalReason}</Text>
 
           <View style={styles.perks}>
@@ -34,11 +48,23 @@ export const ProUpgradeModal: React.FC = () => {
             ))}
           </View>
 
-          <TouchableOpacity style={styles.buyBtn} onPress={unlockPro}>
-            <Text style={styles.buyBtnText}>Unlock Forever — $1.99</Text>
+          <TouchableOpacity
+            style={[styles.buyBtn, isPurchasing && { opacity: 0.7 }]}
+            onPress={unlockPro}
+            disabled={isPurchasing}
+          >
+            {isPurchasing ? (
+              <ActivityIndicator color="#0F172A" />
+            ) : (
+              <Text style={styles.buyBtnText}>Unlock Forever — {proPriceString}</Text>
+            )}
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={unlockPro} style={styles.restoreBtn}>
+          <TouchableOpacity
+            onPress={restorePurchases}
+            style={styles.restoreBtn}
+            disabled={isPurchasing}
+          >
             <Text style={styles.restoreText}>Restore Purchase</Text>
           </TouchableOpacity>
         </View>
@@ -62,8 +88,12 @@ export const BriefingModal: React.FC = () => {
 
           <View style={styles.perks}>
             <Text style={styles.perkText}>• Press D-Pad Up to open your in-game phone</Text>
-            <Text style={styles.perkText}>• Hold L1 + R1 (or LB + RB) before entering arrows</Text>
-            <Text style={styles.perkText}>• GTA VI cheats require beating the story & completing each challenge first</Text>
+            <Text style={styles.perkText}>
+              • Hold L1 + R1 (or LB + RB) before entering arrows
+            </Text>
+            <Text style={styles.perkText}>
+              • GTA VI cheats require beating the story & completing each challenge first
+            </Text>
           </View>
 
           <TouchableOpacity style={styles.buyBtn} onPress={dismissBriefing}>
@@ -89,20 +119,60 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  badge: { color: '#38BDF8', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  title: { color: '#F8FAFC', fontSize: 24, fontWeight: '800', marginTop: 8 },
-  subtitle: { color: '#CBD5E1', fontSize: 14, marginTop: 6, lineHeight: 20 },
-  perks: { marginVertical: 18, gap: 10 },
-  perkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  perkText: { color: '#E2E8F0', fontSize: 14, flex: 1 },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  badge: {
+    color: '#38BDF8',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  title: {
+    color: '#F8FAFC',
+    fontSize: 24,
+    fontWeight: '800',
+    marginTop: 8,
+  },
+  subtitle: {
+    color: '#CBD5E1',
+    fontSize: 14,
+    marginTop: 6,
+    lineHeight: 20,
+  },
+  perks: {
+    marginVertical: 18,
+    gap: 10,
+  },
+  perkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  perkText: {
+    color: '#E2E8F0',
+    fontSize: 14,
+    flex: 1,
+  },
   buyBtn: {
     backgroundColor: '#38BDF8',
     paddingVertical: 15,
     borderRadius: 12,
     alignItems: 'center',
   },
-  buyBtnText: { color: '#0F172A', fontSize: 16, fontWeight: '800' },
-  restoreBtn: { marginTop: 14, alignItems: 'center' },
-  restoreText: { color: '#94A3B8', fontSize: 13 },
+  buyBtnText: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  restoreBtn: {
+    marginTop: 14,
+    alignItems: 'center',
+  },
+  restoreText: {
+    color: '#94A3B8',
+    fontSize: 13,
+  },
 });

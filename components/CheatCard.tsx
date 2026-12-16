@@ -2,12 +2,26 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CheatEntry, DPadDirection } from '../types/cheats';
+import { useApp } from '../context/AppContext';
 
 const ARROW_SYMBOLS: Record<DPadDirection, string> = {
   UP: '↑',
   DOWN: '↓',
   LEFT: '←',
   RIGHT: '→',
+};
+
+const PLATFORM_META: Record<'PS5' | 'XBOX', { label: string; bumpers: string; accent: string }> = {
+  PS5: {
+    label: 'PS5',
+    bumpers: 'L1 + R1',
+    accent: '#38BDF8',
+  },
+  XBOX: {
+    label: 'XBOX',
+    bumpers: 'LB + RB',
+    accent: '#4ADE80',
+  },
 };
 
 interface Props {
@@ -29,8 +43,17 @@ export const CheatCard: React.FC<Props> = ({
   onToggleUnlock,
   onToggleFavorite,
 }) => {
+  const { userState } = useApp();
   const isLockedByPaywall = !cheat.isFreeTier && !isProUser;
   const isUnconfirmed = cheat.status === 'UNCONFIRMED';
+
+  const primary = userState.selectedConsole;
+  const secondary = primary === 'PS5' ? 'XBOX' : 'PS5';
+  const platformsToRender: ('PS5' | 'XBOX')[] = userState.hideSecondaryConsole
+    ? [primary]
+    : [primary, secondary];
+
+  const arrowString = cheat.sequence.map((dir) => ARROW_SYMBOLS[dir]).join('  ');
 
   return (
     <TouchableOpacity
@@ -80,9 +103,51 @@ export const CheatCard: React.FC<Props> = ({
         ) : isLockedByPaywall ? (
           <Text style={styles.lockedHint}>Tap to unlock full {cheat.category.toLowerCase()} pack</Text>
         ) : (
-          <Text style={styles.arrows}>
-            {cheat.sequence.map((dir) => ARROW_SYMBOLS[dir]).join('  ')}
-          </Text>
+          <View style={styles.platformList}>
+            {platformsToRender.map((platform, index) => {
+              const meta = PLATFORM_META[platform];
+              const isSecondary = index > 0;
+
+              return (
+                <View
+                  key={platform}
+                  style={[styles.platformRow, isSecondary && styles.secondaryPlatformRow]}
+                >
+                  <View
+                    style={[
+                      styles.platformPill,
+                      { borderColor: meta.accent },
+                      isSecondary && styles.secondaryPill,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.platformPillText,
+                        { color: meta.accent },
+                        isSecondary && styles.secondaryPillText,
+                      ]}
+                    >
+                      {meta.label}
+                    </Text>
+                  </View>
+
+                  <Text style={[styles.bumperText, isSecondary && styles.secondaryText]}>
+                    {meta.bumpers}
+                  </Text>
+
+                  <Text
+                    style={[
+                      styles.arrows,
+                      { color: meta.accent },
+                      isSecondary && styles.secondaryArrows,
+                    ]}
+                  >
+                    {arrowString}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
         )}
       </View>
     </TouchableOpacity>
@@ -156,15 +221,60 @@ const styles = StyleSheet.create({
   sequencePreview: {
     marginTop: 12,
     backgroundColor: '#0F172A',
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 8,
   },
+  platformList: {
+    gap: 8,
+  },
+  platformRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  secondaryPlatformRow: {
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#1E293B',
+    opacity: 0.8,
+  },
+  platformPill: {
+    borderWidth: 1,
+    borderRadius: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    minWidth: 44,
+    alignItems: 'center',
+  },
+  secondaryPill: {
+    opacity: 0.85,
+  },
+  platformPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  secondaryPillText: {
+    fontSize: 10,
+  },
+  bumperText: {
+    color: '#CBD5E1',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  secondaryText: {
+    color: '#94A3B8',
+    fontSize: 11,
+  },
   arrows: {
-    color: '#38BDF8',
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
     letterSpacing: 1,
+  },
+  secondaryArrows: {
+    fontSize: 15,
   },
   unconfirmedText: {
     color: '#FBBF24',

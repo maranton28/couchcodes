@@ -1,0 +1,22 @@
+{
+  "cli": {
+    "version": ">= 14.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_WyaSvdOoBaBjMGcGOYlvXKvVBQj",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_YOUR_PUBLIC_IOS_KEY"
+      }
+    }
+  }
+}

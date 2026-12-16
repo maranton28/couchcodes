@@ -6,7 +6,9 @@ import Purchases, {
   PurchasesPackage,
 } from 'react-native-purchases';
 
-export const ENTITLEMENT_ID = 'pro_lifetime';
+export const ENTITLEMENT_ID = 'couchcodes_pro';
+
+const TEST_STORE_KEY = 'test_qPttKgFSewORlUCkIpuYpDBeqDK';
 
 const API_KEYS = {
   ios: process.env.EXPO_PUBLIC_RC_IOS_KEY ?? '',
@@ -24,7 +26,12 @@ let isConfigured = false;
 export async function initPurchases(): Promise<void> {
   if (isConfigured || isExpoGo) return;
 
-  const apiKey = Platform.OS === 'ios' ? API_KEYS.ios : API_KEYS.android;
+  const apiKey = __DEV__
+    ? TEST_STORE_KEY
+    : Platform.OS === 'ios'
+      ? API_KEYS.ios
+      : API_KEYS.android;
+
   if (!apiKey) {
     console.warn('RevenueCat API key missing in .env');
     return;

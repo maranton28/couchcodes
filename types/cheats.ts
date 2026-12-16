@@ -45,6 +45,7 @@ export interface UserCheatState {
   unlockedCheatIds: string[];
   favoriteCheatIds: string[];
   selectedConsole: 'PS5' | 'XBOX';
+  hideSecondaryConsole: boolean;
   speechRate: number;
   isPro: boolean;
   hasSeenBriefing: boolean;

@@ -22,6 +22,7 @@ const DEFAULT_USER_STATE: UserCheatState = {
   unlockedCheatIds: ['gta6_money_250k', 'gta6_body_armor', 'gta6_cycle_weather'],
   favoriteCheatIds: ['gta6_money_250k'],
   selectedConsole: 'PS5',
+  hideSecondaryConsole: false,
   speechRate: 0.85,
   isPro: false,
   hasSeenBriefing: false,
@@ -38,6 +39,7 @@ interface AppContextValue {
   toggleUnlocked: (id: string) => void;
   toggleFavorite: (id: string) => void;
   setConsole: (platform: 'PS5' | 'XBOX') => void;
+  setHideSecondaryConsole: (hide: boolean) => void;
   setSpeechRate: (rate: number) => void;
   unlockPro: () => Promise<void>;
   restorePurchases: () => Promise<void>;
@@ -143,6 +145,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     persistUser({ ...userState, selectedConsole });
   };
 
+  const setHideSecondaryConsole = (hideSecondaryConsole: boolean) => {
+    Haptics.selectionAsync();
+    persistUser({ ...userState, hideSecondaryConsole });
+  };
+
   const setSpeechRate = (speechRate: number) => {
     persistUser({ ...userState, speechRate });
   };
@@ -158,8 +165,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       persistUser({ ...userState, isPro: true });
       setProModalReason(null);
-    } else if (!result.cancelled && result.error) {
-      Alert.alert('Purchase Incomplete', result.error);
+    } else if (!result.cancelled) {
+      Alert.alert(
+        'Purchase Incomplete',
+        result.error ?? 'Purchase succeeded, but the Pro entitlement did not activate.'
+      );
     }
   };
 
@@ -202,6 +212,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleUnlocked,
         toggleFavorite,
         setConsole,
+        setHideSecondaryConsole,
         setSpeechRate,
         unlockPro,
         restorePurchases,

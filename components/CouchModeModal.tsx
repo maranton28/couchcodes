@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Modal, ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
@@ -20,7 +20,14 @@ interface Props {
 }
 
 export const CouchModeModal: React.FC<Props> = ({ cheat, onClose }) => {
-  const { userState, toggleUnlocked, setConsole, setSpeechRate, openProModal } = useApp();
+  const {
+    userState,
+    proPriceString,
+    toggleUnlocked,
+    setConsole,
+    setSpeechRate,
+    openProModal,
+  } = useApp();
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -42,11 +49,19 @@ export const CouchModeModal: React.FC<Props> = ({ cheat, onClose }) => {
   if (!cheat) return null;
 
   const isUnlocked = userState.unlockedCheatIds.includes(cheat.id);
-  const triggerCombo = userState.selectedConsole === 'PS5' ? 'Hold L1 + R1' : 'Hold LB + RB';
+  const isXbox = userState.selectedConsole === 'XBOX';
+  const triggerCombo = isXbox ? 'Hold LB + RB' : 'Hold L1 + R1';
+  const accentColor = isXbox ? '#4ADE80' : '#38BDF8';
+
+  const primary = userState.selectedConsole;
+  const secondary = primary === 'PS5' ? 'XBOX' : 'PS5';
+  const availableConsoles: ('PS5' | 'XBOX')[] = userState.hideSecondaryConsole
+    ? [primary]
+    : [primary, secondary];
 
   const handleReadAloud = () => {
     if (!userState.isPro) {
-      openProModal('Unlock hands-free Voice Readout in Couch Mode for $1.99.');
+      openProModal(`Unlock hands-free Voice Readout in Couch Mode for ${proPriceString}.`);
       return;
     }
     if (isSpeaking) {
@@ -80,136 +95,196 @@ export const CouchModeModal: React.FC<Props> = ({ cheat, onClose }) => {
   };
 
   const cycleSpeed = () => {
-    const next = userState.speechRate === 0.85 ? 1.1 : userState.speechRate === 1.1 ? 0.65 : 0.85;
+    const next =
+      userState.speechRate === 0.85
+        ? 1.05
+        : userState.speechRate === 1.05
+          ? 0.7
+          : 0.85;
     setSpeechRate(next);
   };
 
   return (
-    <Modal visible={!!cheat} animationType="slide" presentationStyle="fullScreen">
-      <SafeAreaView style={styles.container}>
-        {/* Top Bar */}
-        <View style={styles.header}>
-          <View style={styles.consoleSwitch}>
-            {(['PS5', 'XBOX'] as const).map((plat) => (
-              <TouchableOpacity
-                key={plat}
-                onPress={() => setConsole(plat)}
-                style={[
-                  styles.consoleBtn,
-                  userState.selectedConsole === plat && styles.consoleBtnActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.consoleText,
-                    userState.selectedConsole === plat && styles.consoleTextActive,
-                  ]}
-                >
-                  {plat}
+    <Modal
+      visible={!!cheat}
+      animationType="slide"
+      presentationStyle="fullScreen"
+      statusBarTranslucent
+      onRequestClose={() => {
+        stopAudio();
+        onClose();
+      }}
+    >
+      <SafeAreaProvider>
+        <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
+          {/* Top Bar */}
+          <View style={styles.header}>
+            {userState.hideSecondaryConsole ? (
+              <View style={[styles.singleConsoleBadge, { borderColor: accentColor }]}>
+                <Text style={[styles.singleConsoleText, { color: accentColor }]}>
+                  {primary}
                 </Text>
-              </TouchableOpacity>
-            ))}
+              </View>
+            ) : (
+              <View style={styles.consoleSwitch}>
+                {availableConsoles.map((plat) => {
+                  const active = userState.selectedConsole === plat;
+                  const activeBg = plat === 'XBOX' ? '#4ADE80' : '#38BDF8';
+                  return (
+                    <TouchableOpacity
+                      key={plat}
+                      onPress={() => setConsole(plat)}
+                      style={[
+                        styles.consoleBtn,
+                        active && { backgroundColor: activeBg },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.consoleText,
+                          active && styles.consoleTextActive,
+                        ]}
+                      >
+                        {plat}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+
+            <TouchableOpacity
+              onPress={() => {
+                stopAudio();
+                onClose();
+              }}
+              style={styles.closeBtn}
+            >
+              <Ionicons name="close" size={28} color="#F8FAFC" />
+            </TouchableOpacity>
           </View>
 
-          <TouchableOpacity
-            onPress={() => {
-              stopAudio();
-              onClose();
-            }}
-            style={styles.closeBtn}
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
           >
-            <Ionicons name="close" size={28} color="#F8FAFC" />
-          </TouchableOpacity>
-        </View>
+            <Text style={styles.title}>{cheat.title}</Text>
+            <Text style={styles.description}>{cheat.description}</Text>
 
-        <Text style={styles.title}>{cheat.title}</Text>
-        <Text style={styles.description}>{cheat.description}</Text>
+            {/* Activation Step Banner */}
+            <View style={[styles.activationBanner, { borderLeftColor: accentColor }]}>
+              <Text style={styles.activationText}>
+                1. D-Pad UP (Open Phone)   →   2. {triggerCombo}   →   3. Enter Sequence
+              </Text>
+            </View>
 
-        {/* Activation Step Banner */}
-        <View style={styles.activationBanner}>
-          <Text style={styles.activationText}>
-            1. D-Pad UP (Open Phone)   →   2. {triggerCombo}   →   3. Enter Sequence
-          </Text>
-        </View>
+            {/* Oversized D-Pad Grid */}
+            <View style={styles.grid}>
+              {cheat.sequence.length === 0 ? (
+                <Text style={styles.pendingText}>
+                  Sequence awaiting community verification. Check back soon via OTA sync.
+                </Text>
+              ) : (
+                cheat.sequence.map((dir, i) => {
+                  const highlighted = activeIndex === i;
+                  return (
+                    <View
+                      key={`${dir}-${i}`}
+                      style={[
+                        styles.arrowBox,
+                        highlighted && {
+                          backgroundColor: accentColor,
+                          borderColor: '#F8FAFC',
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={ICON_MAP[dir]}
+                        size={38}
+                        color={highlighted ? '#0F172A' : accentColor}
+                      />
+                      <Text style={[styles.stepNum, highlighted && { color: '#0F172A' }]}>
+                        {i + 1}
+                      </Text>
+                    </View>
+                  );
+                })
+              )}
+            </View>
 
-        {/* Oversized D-Pad Grid */}
-        <View style={styles.grid}>
-          {cheat.sequence.length === 0 ? (
-            <Text style={styles.pendingText}>
-              Sequence awaiting community verification. Check back soon via OTA sync.
-            </Text>
-          ) : (
-            cheat.sequence.map((dir, i) => {
-              const highlighted = activeIndex === i;
-              return (
-                <View
-                  key={`${dir}-${i}`}
-                  style={[styles.arrowBox, highlighted && styles.arrowBoxActive]}
+            {/* Voice Controls */}
+            {cheat.sequence.length > 0 && (
+              <View style={styles.audioRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.speakBtn,
+                    { backgroundColor: accentColor },
+                    isSpeaking && styles.speakBtnStop,
+                  ]}
+                  onPress={handleReadAloud}
                 >
                   <Ionicons
-                    name={ICON_MAP[dir]}
-                    size={38}
-                    color={highlighted ? '#0F172A' : '#38BDF8'}
+                    name={isSpeaking ? 'stop-circle' : 'volume-high'}
+                    size={24}
+                    color="#0F172A"
                   />
-                  <Text style={[styles.stepNum, highlighted && { color: '#0F172A' }]}>
-                    {i + 1}
+                  <Text style={styles.speakBtnText}>
+                    {isSpeaking ? 'Stop Readout' : 'Read Aloud (Couch Mode)'}
                   </Text>
-                </View>
-              );
-            })
-          )}
-        </View>
+                </TouchableOpacity>
 
-        {/* Voice Controls */}
-        {cheat.sequence.length > 0 && (
-          <View style={styles.audioRow}>
+                <TouchableOpacity style={styles.speedBtn} onPress={cycleSpeed}>
+                  <Text style={styles.speedText}>{userState.speechRate}x</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </ScrollView>
+
+          {/* Footer Unlock Toggle */}
+          <View style={styles.footer}>
+            <Text style={styles.reqLabel}>
+              Prerequisite: {cheat.unlockRequirement.summary}
+            </Text>
             <TouchableOpacity
-              style={[styles.speakBtn, isSpeaking && styles.speakBtnStop]}
-              onPress={handleReadAloud}
+              style={[styles.unlockToggle, isUnlocked && styles.unlockToggleDone]}
+              onPress={() => toggleUnlocked(cheat.id)}
             >
               <Ionicons
-                name={isSpeaking ? 'stop-circle' : 'volume-high'}
-                size={24}
-                color="#0F172A"
+                name={isUnlocked ? 'checkmark-circle' : 'ellipse-outline'}
+                size={22}
+                color={isUnlocked ? '#22C55E' : '#F8FAFC'}
               />
-              <Text style={styles.speakBtnText}>
-                {isSpeaking ? 'Stop Readout' : 'Read Aloud (Couch Mode)'}
+              <Text style={styles.unlockToggleText}>
+                {isUnlocked ? 'Unlocked in My Save' : 'Mark Challenge Complete'}
               </Text>
             </TouchableOpacity>
-
-            <TouchableOpacity style={styles.speedBtn} onPress={cycleSpeed}>
-              <Text style={styles.speedText}>{userState.speechRate}x</Text>
-            </TouchableOpacity>
           </View>
-        )}
-
-        {/* Footer Unlock Toggle */}
-        <View style={styles.footer}>
-          <Text style={styles.reqLabel}>
-            Prerequisite: {cheat.unlockRequirement.summary}
-          </Text>
-          <TouchableOpacity
-            style={[styles.unlockToggle, isUnlocked && styles.unlockToggleDone]}
-            onPress={() => toggleUnlocked(cheat.id)}
-          >
-            <Ionicons
-              name={isUnlocked ? 'checkmark-circle' : 'ellipse-outline'}
-              size={22}
-              color={isUnlocked ? '#22C55E' : '#F8FAFC'}
-            />
-            <Text style={styles.unlockToggleText}>
-              {isUnlocked ? 'Unlocked in My Save' : 'Mark Challenge Complete'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0F172A', padding: 20 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  container: { flex: 1, backgroundColor: '#0F172A', paddingHorizontal: 20, paddingTop: 12 },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  singleConsoleBadge: {
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  singleConsoleText: {
+    fontWeight: '800',
+    fontSize: 13,
+    letterSpacing: 0.5,
+  },
   consoleSwitch: {
     flexDirection: 'row',
     backgroundColor: '#1E293B',
@@ -217,11 +292,11 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   consoleBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8 },
-  consoleBtnActive: { backgroundColor: '#38BDF8' },
   consoleText: { color: '#94A3B8', fontWeight: '700' },
-  consoleTextActive: { color: '#0F172A' },
+  consoleTextActive: { color: '#0F172A', fontWeight: '800' },
   closeBtn: { padding: 6, backgroundColor: '#1E293B', borderRadius: 20 },
-  title: { color: '#F8FAFC', fontSize: 28, fontWeight: '800', marginTop: 18 },
+  scrollContent: { paddingBottom: 24 },
+  title: { color: '#F8FAFC', fontSize: 28, fontWeight: '800', marginTop: 14 },
   description: { color: '#94A3B8', fontSize: 15, marginTop: 6 },
   activationBanner: {
     backgroundColor: '#1E293B',
@@ -229,7 +304,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginTop: 16,
     borderLeftWidth: 4,
-    borderLeftColor: '#38BDF8',
   },
   activationText: { color: '#E2E8F0', fontSize: 13, fontWeight: '600' },
   grid: {
@@ -249,14 +323,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#334155',
   },
-  arrowBoxActive: { backgroundColor: '#38BDF8', borderColor: '#F8FAFC' },
   stepNum: { color: '#64748B', fontSize: 11, fontWeight: '700', marginTop: 2 },
   pendingText: { color: '#FBBF24', fontSize: 16, textAlign: 'center', marginTop: 20 },
   audioRow: { flexDirection: 'row', gap: 10, marginTop: 28 },
   speakBtn: {
     flex: 1,
     flexDirection: 'row',
-    backgroundColor: '#38BDF8',
     paddingVertical: 15,
     borderRadius: 14,
     justifyContent: 'center',
@@ -273,7 +345,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   speedText: { color: '#F8FAFC', fontWeight: '800', fontSize: 15 },
-  footer: { marginTop: 'auto', paddingTop: 16, borderTopWidth: 1, borderTopColor: '#1E293B' },
+  footer: {
+    paddingTop: 14,
+    paddingBottom: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#1E293B',
+  },
   reqLabel: { color: '#94A3B8', fontSize: 13, marginBottom: 10 },
   unlockToggle: {
     flexDirection: 'row',

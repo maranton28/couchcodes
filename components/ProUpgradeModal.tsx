@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
+import { LegalModal, LegalTab } from './LegalModal';
 
 export const ProUpgradeModal: React.FC = () => {
   const {
@@ -21,6 +22,8 @@ export const ProUpgradeModal: React.FC = () => {
     unlockPro,
     restorePurchases,
   } = useApp();
+
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   return (
     <Modal
@@ -87,8 +90,28 @@ export const ProUpgradeModal: React.FC = () => {
               >
                 <Text style={styles.restoreText}>Restore Purchase</Text>
               </TouchableOpacity>
+
+              <View style={styles.legalLinksRow}>
+                <TouchableOpacity onPress={() => setLegalTab('PRIVACY')} hitSlop={8}>
+                  <Text style={styles.legalLinkText}>Privacy Policy</Text>
+                </TouchableOpacity>
+                <Text style={styles.legalDivider}>•</Text>
+                <TouchableOpacity onPress={() => setLegalTab('TERMS')} hitSlop={8}>
+                  <Text style={styles.legalLinkText}>Terms of Use</Text>
+                </TouchableOpacity>
+                <Text style={styles.legalDivider}>•</Text>
+                <TouchableOpacity onPress={() => setLegalTab('DISCLAIMER')} hitSlop={8}>
+                  <Text style={styles.legalLinkText}>Disclaimer</Text>
+                </TouchableOpacity>
+              </View>
             </ScrollView>
           </View>
+
+          <LegalModal
+            visible={legalTab !== null}
+            initialTab={legalTab ?? 'PRIVACY'}
+            onClose={() => setLegalTab(null)}
+          />
         </SafeAreaView>
       </SafeAreaProvider>
     </Modal>
@@ -223,5 +246,22 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontSize: 13,
     fontWeight: '600',
+  },
+  legalLinksRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 10,
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  legalLinkText: {
+    color: '#64748B',
+    fontSize: 11.5,
+    textDecorationLine: 'underline',
+  },
+  legalDivider: {
+    color: '#475569',
+    fontSize: 11.5,
   },
 });

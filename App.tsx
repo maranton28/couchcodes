@@ -18,6 +18,7 @@ import { CheatCard } from './components/CheatCard';
 import { CouchModeModal } from './components/CouchModeModal';
 import { BriefingModal, ProUpgradeModal } from './components/ProUpgradeModal';
 import { ProTipBanner } from './components/ProTipBanner';
+import { SettingsModal } from './components/SettingsModal';
 
 const CATEGORIES: ('ALL' | CheatCategory)[] = [
   'ALL',
@@ -42,6 +43,7 @@ const MainScreen: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<'ALL' | CheatCategory>('ALL');
   const [unlockedOnly, setUnlockedOnly] = useState(false);
   const [activeCheat, setActiveCheat] = useState<CheatEntry | null>(null);
+  const [settingsVisible, setSettingsVisible] = useState(false);
 
   const pinnedCheats = useMemo(
     () => catalog.cheats.filter((c) => userState.favoriteCheatIds.includes(c.id)),
@@ -79,23 +81,35 @@ const MainScreen: React.FC = () => {
 
       {/* Header */}
       <View style={styles.header}>
-        <View>
+        <View style={{ flex: 1 }}>
           <Text style={styles.appTitle}>CouchCodes</Text>
           <Text style={styles.appSub}>
             {catalog.gameTitle} • {userState.unlockedCheatIds.length}/
-            {catalog.totalExpectedCheats} Unlocked
+            {catalog.totalExpectedCheats} Unlocked • {userState.selectedConsole}
           </Text>
         </View>
-        {!userState.isPro && (
+
+        <View style={styles.headerActions}>
+          {!userState.isPro && (
+            <TouchableOpacity
+              style={styles.proPill}
+              onPress={() =>
+                openProModal('Unlock all 61 cheats & hands-free voice readout forever.')
+              }
+            >
+              <Text style={styles.proPillText}>PRO {proPriceString}</Text>
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity
-            style={styles.proPill}
-            onPress={() =>
-              openProModal('Unlock all 61 cheats & hands-free voice readout forever.')
-            }
+            style={styles.settingsBtn}
+            onPress={() => setSettingsVisible(true)}
+            hitSlop={10}
+            accessibilityLabel="Settings"
           >
-            <Text style={styles.proPillText}>PRO {proPriceString}</Text>
+            <Ionicons name="settings-outline" size={22} color="#CBD5E1" />
           </TouchableOpacity>
-        )}
+        </View>
       </View>
 
       {/* Search + Usable Filter */}
@@ -195,6 +209,7 @@ const MainScreen: React.FC = () => {
       <CouchModeModal cheat={activeCheat} onClose={() => setActiveCheat(null)} />
       <ProUpgradeModal />
       <BriefingModal />
+      <SettingsModal visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
     </SafeAreaView>
   );
 };
@@ -220,6 +235,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 12,
+    gap: 10,
   },
   appTitle: {
     color: '#F8FAFC',
@@ -231,6 +247,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   proPill: {
     backgroundColor: '#38BDF8',
     paddingHorizontal: 12,
@@ -241,6 +262,16 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     fontWeight: '800',
     fontSize: 12,
+  },
+  settingsBtn: {
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   searchRow: {
     flexDirection: 'row',

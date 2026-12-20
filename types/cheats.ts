@@ -7,7 +7,7 @@ export type CheatCategory =
   | 'ENVIRONMENT'
   | 'FILTERS';
 
-export type VerificationStatus = 'VERIFIED' | 'UNCONFIRMED';
+export type VerificationStatus = 'CONFIRMED' | 'VERIFIED' | 'UNCONFIRMED';
 
 export interface UnlockRequirement {
   type: 'STORY_COMPLETE' | 'CHALLENGE_COUNT' | 'DISCOVER_ITEM' | 'ALL_CHALLENGES';

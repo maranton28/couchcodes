@@ -182,7 +182,7 @@ export const CouchModeModal: React.FC<Props> = ({ cheat, onClose }) => {
             <View style={styles.grid}>
               {cheat.sequence.length === 0 ? (
                 <Text style={styles.pendingText}>
-                  Sequence awaiting community verification. Check back soon via OTA sync.
+                  Sequence currently unavailable.
                 </Text>
               ) : (
                 cheat.sequence.map((dir, i) => {

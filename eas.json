@@ -9,7 +9,11 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_WyaSvdOoBaBjMGcGOYlvXKvVBQj",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_YOUR_PUBLIC_IOS_KEY"
+      }
     },
     "production": {
       "autoIncrement": true,

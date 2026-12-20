@@ -5,13 +5,13 @@ import * as Haptics from 'expo-haptics';
 import Purchases, { PurchasesPackage } from 'react-native-purchases';
 import { CheatCatalogManifest, UserCheatState } from '../types/cheats';
 import bundledCatalog from '../assets/data/cheats_gta6.json';
-import { getInitialCatalog, syncCatalogInBackground } from '../services/otaSync';
 import {
   checkProStatus,
   getProPackage,
   hasProEntitlement,
   initPurchases,
   isExpoGo,
+  isPurchasesConfigured,
   purchaseProLifetime,
   restoreProPurchases,
 } from '../services/purchases';
@@ -48,10 +48,10 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
+const staticCatalog = bundledCatalog as CheatCatalogManifest;
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [catalog, setCatalog] = useState<CheatCatalogManifest>(
-    bundledCatalog as CheatCatalogManifest
-  );
+  const catalog = staticCatalog;
   const [userState, setUserState] = useState<UserCheatState>(DEFAULT_USER_STATE);
   const [proModalReason, setProModalReason] = useState<string | null>(null);
   const [proPackage, setProPackage] = useState<PurchasesPackage | null>(null);
@@ -64,18 +64,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     let mounted = true;
+    let customerInfoListener: ((info: any) => void) | null = null;
 
     (async () => {
       // 1. Load cached local state immediately (supports offline Pro access)
       let currentUser = DEFAULT_USER_STATE;
-      const savedUserRaw = await AsyncStorage.getItem(USER_STATE_KEY);
-      if (savedUserRaw) {
-        currentUser = { ...DEFAULT_USER_STATE, ...JSON.parse(savedUserRaw) };
-        if (mounted) setUserState(currentUser);
+      try {
+        const savedUserRaw = await AsyncStorage.getItem(USER_STATE_KEY);
+        if (savedUserRaw) {
+          currentUser = { ...DEFAULT_USER_STATE, ...JSON.parse(savedUserRaw) };
+          if (mounted) setUserState(currentUser);
+        }
+      } catch {
+        // Ignore corrupted local storage and use defaults
       }
 
       // 2. Initialize RevenueCat & verify entitlement
       await initPurchases();
+      if (!mounted) return;
+
+      if (!isExpoGo && isPurchasesConfigured()) {
+        customerInfoListener = (info: any) => {
+          if (hasProEntitlement(info)) {
+            setUserState((prev) => {
+              const next = { ...prev, isPro: true };
+              AsyncStorage.setItem(USER_STATE_KEY, JSON.stringify(next)).catch(() => {});
+              return next;
+            });
+          }
+        };
+        Purchases.addCustomerInfoUpdateListener(customerInfoListener);
+      }
+
       const [livePro, pkg] = await Promise.all([checkProStatus(), getProPackage()]);
 
       if (mounted) {
@@ -84,37 +104,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           persistUser({ ...currentUser, isPro: true });
         }
       }
-
-      // 3. Load offline catalog + check OTA JSON update
-      const localCatalog = await getInitialCatalog();
-      if (mounted) setCatalog(localCatalog);
-
-      const updatedCatalog = await syncCatalogInBackground(localCatalog.dataRevision);
-      if (mounted && updatedCatalog) {
-        setCatalog(updatedCatalog);
-      }
     })();
-
-    // Listen for background entitlement updates (e.g., Ask-to-Buy approvals)
-    if (!isExpoGo) {
-      const listener = (info: any) => {
-        if (hasProEntitlement(info)) {
-          setUserState((prev) => {
-            const next = { ...prev, isPro: true };
-            AsyncStorage.setItem(USER_STATE_KEY, JSON.stringify(next)).catch(() => {});
-            return next;
-          });
-        }
-      };
-      Purchases.addCustomerInfoUpdateListener(listener);
-      return () => {
-        mounted = false;
-        Purchases.removeCustomerInfoUpdateListener(listener);
-      };
-    }
 
     return () => {
       mounted = false;
+      if (customerInfoListener) {
+        Purchases.removeCustomerInfoUpdateListener(customerInfoListener);
+      }
     };
   }, []);
 

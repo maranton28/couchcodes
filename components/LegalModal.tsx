@@ -103,7 +103,7 @@ export const LegalModal: React.FC<Props> = ({
 
                   <Text style={styles.heading}>4. Data Deletion & Contact</Text>
                   <Text style={styles.body}>
-                    You can clear all locally stored preferences at any time by uninstalling the app or clearing app storage in your device settings. For privacy or support inquiries, contact: crunchtimeproductions.dev@gmail.com
+                    You can clear all locally stored preferences at any time by uninstalling the app or clearing app storage in your device settings. For privacy or support inquiries, contact: couchcodessupport@gmail.com
                   </Text>
                 </View>
               )}

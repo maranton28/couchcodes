@@ -11,8 +11,14 @@ export const ENTITLEMENT_ID = 'couchcodes_pro';
 const TEST_STORE_KEY = 'test_qPttKgFSewORlUCkIpuYpDBeqDK';
 
 const API_KEYS = {
-  ios: process.env.EXPO_PUBLIC_RC_IOS_KEY ?? '',
-  android: process.env.EXPO_PUBLIC_RC_ANDROID_KEY ?? '',
+  ios:
+    process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ||
+    process.env.EXPO_PUBLIC_RC_IOS_KEY ||
+    '',
+  android:
+    process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ||
+    process.env.EXPO_PUBLIC_RC_ANDROID_KEY ||
+    '',
 };
 
 /**
@@ -22,6 +28,15 @@ export const isExpoGo =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 let isConfigured = false;
+let lastOfferingsError: string | null = null;
+
+function isValidApiKey(key: string): boolean {
+  return Boolean(key) && !key.includes('YOUR_PUBLIC');
+}
+
+export function isPurchasesConfigured(): boolean {
+  return isConfigured;
+}
 
 export async function initPurchases(): Promise<void> {
   if (isConfigured || isExpoGo) return;
@@ -32,8 +47,10 @@ export async function initPurchases(): Promise<void> {
       ? API_KEYS.ios
       : API_KEYS.android;
 
-  if (!apiKey) {
-    console.warn('RevenueCat API key missing in .env');
+  if (!isValidApiKey(apiKey)) {
+    console.warn(
+      `RevenueCat ${Platform.OS} API key missing or placeholder in eas.json / .env`
+    );
     return;
   }
 
@@ -53,7 +70,7 @@ export function hasProEntitlement(info: CustomerInfo): boolean {
  * Checks RevenueCat's locally cached + server CustomerInfo for active Pro status.
  */
 export async function checkProStatus(): Promise<boolean> {
-  if (isExpoGo) return false;
+  if (isExpoGo || !isConfigured) return false;
   try {
     const info = await Purchases.getCustomerInfo();
     return hasProEntitlement(info);
@@ -67,13 +84,27 @@ export async function checkProStatus(): Promise<boolean> {
  */
 export async function getProPackage(): Promise<PurchasesPackage | null> {
   if (isExpoGo) return null;
+  if (!isConfigured) {
+    await initPurchases();
+    if (!isConfigured) {
+      lastOfferingsError = 'Store billing is not configured (missing RevenueCat API key).';
+      return null;
+    }
+  }
+
   try {
     const offerings = await Purchases.getOfferings();
     const current = offerings.current;
-    if (!current) return null;
+    if (!current) {
+      lastOfferingsError = 'No active offering returned from store.';
+      return null;
+    }
 
-    return current.lifetime ?? current.availablePackages[0] ?? null;
-  } catch (err) {
+    const pkg = current.lifetime ?? current.availablePackages[0] ?? null;
+    lastOfferingsError = pkg ? null : 'Current offering has no available packages.';
+    return pkg;
+  } catch (err: any) {
+    lastOfferingsError = err?.message ?? 'Failed to load store offerings.';
     console.warn('Failed to fetch RevenueCat offerings:', err);
     return null;
   }
@@ -94,7 +125,10 @@ export async function purchaseProLifetime(
   try {
     const targetPackage = pkg ?? (await getProPackage());
     if (!targetPackage) {
-      return { unlocked: false, error: 'Store product unavailable. Try again shortly.' };
+      return {
+        unlocked: false,
+        error: lastOfferingsError ?? 'Store product unavailable. Try again shortly.',
+      };
     }
 
     const { customerInfo } = await Purchases.purchasePackage(targetPackage);
@@ -118,6 +152,15 @@ export async function restoreProPurchases(): Promise<{
   error?: string;
 }> {
   if (isExpoGo) return { unlocked: false, error: 'Restore requires a development/store build.' };
+  if (!isConfigured) {
+    await initPurchases();
+    if (!isConfigured) {
+      return {
+        unlocked: false,
+        error: 'Store billing is not configured (missing RevenueCat API key).',
+      };
+    }
+  }
 
   try {
     const customerInfo = await Purchases.restorePurchases();

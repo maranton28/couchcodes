@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
+import * as StoreReview from 'expo-store-review';
 import Purchases, { PurchasesPackage } from 'react-native-purchases';
 import { CheatCatalogManifest, UserCheatState } from '../types/cheats';
 import bundledCatalog from '../assets/data/cheats_gta6.json';
@@ -17,6 +18,8 @@ import {
 } from '../services/purchases';
 
 const USER_STATE_KEY = '@couchcodes:user_state_v1';
+const REVIEW_PROMPT_KEY = '@couchcodes:review_requested_v1';
+const REVIEW_ACTION_COUNT_KEY = '@couchcodes:review_action_count_v1';
 
 const DEFAULT_USER_STATE: UserCheatState = {
   unlockedCheatIds: ['gta6_money_250k', 'gta6_body_armor', 'gta6_cycle_weather'],
@@ -26,6 +29,40 @@ const DEFAULT_USER_STATE: UserCheatState = {
   speechRate: 0.85,
   isPro: false,
   hasSeenBriefing: false,
+};
+
+const maybeRequestReview = async () => {
+  try {
+    const alreadyPrompted = await AsyncStorage.getItem(REVIEW_PROMPT_KEY);
+    if (alreadyPrompted === 'true') {
+      return;
+    }
+
+    const rawCount = await AsyncStorage.getItem(REVIEW_ACTION_COUNT_KEY);
+    const nextCount = (rawCount ? parseInt(rawCount, 10) : 0) + 1;
+    await AsyncStorage.setItem(REVIEW_ACTION_COUNT_KEY, String(nextCount));
+    
+    if (nextCount < 3) return;
+
+    console.log('[Review] Reached 3 unlocks! Checking StoreReview availability...');
+    const isAvailable = await StoreReview.isAvailableAsync();
+    console.log('[Review] StoreReview.isAvailableAsync():', isAvailable);
+    if (!isAvailable) return;
+
+    // Slight delay so the checkmark animation finishes cleanly first
+    setTimeout(async () => {
+      try {
+        console.log('[Review] Calling StoreReview.requestReview()...');
+        await StoreReview.requestReview();
+        await AsyncStorage.setItem(REVIEW_PROMPT_KEY, 'true');
+        console.log('[Review] Request finished and saved flag.');
+      } catch (err) {
+        console.warn('Store review prompt failed:', err);
+      }
+    }, 600);
+  } catch (err) {
+    console.warn('Store review check failed:', err);
+  } 
 };
 
 interface AppContextValue {
@@ -121,6 +158,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? userState.unlockedCheatIds.filter((item) => item !== id)
       : [...userState.unlockedCheatIds, id];
     persistUser({ ...userState, unlockedCheatIds });
+
+    if (!exists) {
+      maybeRequestReview();
+    }
   };
 
   const toggleFavorite = (id: string) => {

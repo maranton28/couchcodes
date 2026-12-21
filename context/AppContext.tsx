@@ -166,8 +166,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleFavorite = (id: string) => {
     const exists = userState.favoriteCheatIds.includes(id);
-    if (!exists && !userState.isPro && userState.favoriteCheatIds.length >= 2) {
-      setProModalReason('Pin up to 6 favorites to your Chaos Bar with Pro.');
+    const favoriteLimit = userState.isPro ? 6 : 2;
+    if (!exists && userState.favoriteCheatIds.length >= favoriteLimit) {
+      setProModalReason(
+        userState.isPro
+          ? 'Your Chaos Bar can hold up to 6 favorites.'
+          : 'Pin up to 6 favorites to your Chaos Bar with Pro.'
+      );
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

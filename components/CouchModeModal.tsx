@@ -6,6 +6,7 @@ import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
 import { CheatEntry, DPadDirection } from '../types/cheats';
 import { useApp } from '../context/AppContext';
+import { AdBanner } from './AdBanner';
 
 const ICON_MAP: Record<DPadDirection, keyof typeof Ionicons.glyphMap> = {
   UP: 'arrow-up',
@@ -259,6 +260,13 @@ export const CouchModeModal: React.FC<Props> = ({ cheat, onClose }) => {
               </Text>
             </TouchableOpacity>
           </View>
+
+          {/* Bottom Banner Ad (hidden automatically for Pro users) */}
+          {!userState.isPro && (
+            <View style={styles.adContainer}>
+              <AdBanner />
+            </View>
+          )}
         </SafeAreaView>
       </SafeAreaProvider>
     </Modal>
@@ -363,4 +371,10 @@ const styles = StyleSheet.create({
   },
   unlockToggleDone: { borderColor: '#22C55E', borderWidth: 1 },
   unlockToggleText: { color: '#F8FAFC', fontWeight: '700', fontSize: 15 },
+  adContainer: {
+    marginHorizontal: -20,
+    paddingTop: 4,
+    alignItems: 'center',
+    backgroundColor: '#0F172A',
+  },
 });

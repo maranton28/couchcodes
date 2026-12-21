@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import mobileAds from 'react-native-google-mobile-ads';
 import { AppProvider, useApp } from './context/AppContext';
 import { CheatCategory, CheatEntry } from './types/cheats';
 import { CheatCard } from './components/CheatCard';
@@ -19,6 +20,7 @@ import { CouchModeModal } from './components/CouchModeModal';
 import { BriefingModal, ProUpgradeModal } from './components/ProUpgradeModal';
 import { ProTipBanner } from './components/ProTipBanner';
 import { SettingsModal } from './components/SettingsModal';
+import { AdBanner } from './components/AdBanner'
 
 const CATEGORIES: ('ALL' | CheatCategory)[] = [
   'ALL',
@@ -183,7 +185,7 @@ const MainScreen: React.FC = () => {
       <FlatList
         data={filteredCheats}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: userState.isPro ? 40 : 16 }}
         renderItem={({ item }) => (
           <CheatCard
             cheat={item}
@@ -206,6 +208,13 @@ const MainScreen: React.FC = () => {
         }
       />
 
+      {/* Bottom Banner Ad (hidden automatically for Pro users) */}
+      {!userState.isPro && (
+        <View style={styles.adContainer}>
+          <AdBanner />
+        </View>
+      )}
+
       <CouchModeModal cheat={activeCheat} onClose={() => setActiveCheat(null)} />
       <ProUpgradeModal />
       <BriefingModal />
@@ -215,6 +224,12 @@ const MainScreen: React.FC = () => {
 };
 
 export default function App() {
+  useEffect(() => {
+    mobileAds()
+      .initialize()
+      .catch((err) => console.warn('AdMob init failed:', err));
+  }, []);
+
   return (
     <SafeAreaProvider>
       <AppProvider>
@@ -360,5 +375,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 20,
     lineHeight: 16,
+  },
+  adContainer: {
+    marginHorizontal: -16,
+    paddingTop: 4,
+    alignItems: 'center',
+    backgroundColor: '#0F172A',
   },
 });

@@ -31,6 +31,26 @@ const CATEGORIES: ('ALL' | CheatCategory)[] = [
   'FILTERS',
 ];
 
+export const filterCheats = (
+  cheats: CheatEntry[],
+  search: string,
+  selectedCategory: 'ALL' | CheatCategory,
+  unlockedOnly: boolean,
+  unlockedCheatIds: string[]
+) =>
+  cheats.filter((cheat) => {
+    if (selectedCategory !== 'ALL' && cheat.category !== selectedCategory) return false;
+    if (unlockedOnly && !unlockedCheatIds.includes(cheat.id)) return false;
+    if (search.trim()) {
+      const query = search.toLowerCase();
+      return (
+        cheat.title.toLowerCase().includes(query) ||
+        cheat.description.toLowerCase().includes(query)
+      );
+    }
+    return true;
+  });
+
 const MainScreen: React.FC = () => {
   const {
     catalog,
@@ -53,18 +73,13 @@ const MainScreen: React.FC = () => {
   );
 
   const filteredCheats = useMemo(() => {
-    return catalog.cheats.filter((cheat) => {
-      if (selectedCategory !== 'ALL' && cheat.category !== selectedCategory) return false;
-      if (unlockedOnly && !userState.unlockedCheatIds.includes(cheat.id)) return false;
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        return (
-          cheat.title.toLowerCase().includes(q) ||
-          cheat.description.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
+    return filterCheats(
+      catalog.cheats,
+      search,
+      selectedCategory,
+      unlockedOnly,
+      userState.unlockedCheatIds
+    );
   }, [catalog.cheats, selectedCategory, unlockedOnly, search, userState.unlockedCheatIds]);
 
   const handleCheatPress = (cheat: CheatEntry) => {

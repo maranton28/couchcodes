@@ -13,15 +13,15 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.couchcodes.app",
+      "bundleIdentifier": "com.crunchtimeproductions.couchcodes",
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.couchcodes.app",
-      "versionCode": 2,
+      "package": "com.crunchtimeproductions.couchcodes",
+      "versionCode": 1, 
       "permissions": [
         "com.android.vending.BILLING"
       ],
@@ -51,6 +51,14 @@
         {
           "androidAppId": "ca-app-pub-2557386505377056~5505735123",
           "iosAppId": "ca-app-pub-3940256099942544~1458002511"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase\n-keep @androidx.room.Entity class *\n-dontwarn androidx.room.paging.**\n-keep class androidx.work.impl.WorkDatabase { *; }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }"
+          }
         }
       ]
     ]

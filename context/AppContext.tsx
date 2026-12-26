@@ -44,18 +44,14 @@ const maybeRequestReview = async () => {
     
     if (nextCount < 3) return;
 
-    console.log('[Review] Reached 3 unlocks! Checking StoreReview availability...');
     const isAvailable = await StoreReview.isAvailableAsync();
-    console.log('[Review] StoreReview.isAvailableAsync():', isAvailable);
     if (!isAvailable) return;
 
     // Slight delay so the checkmark animation finishes cleanly first
     setTimeout(async () => {
       try {
-        console.log('[Review] Calling StoreReview.requestReview()...');
         await StoreReview.requestReview();
         await AsyncStorage.setItem(REVIEW_PROMPT_KEY, 'true');
-        console.log('[Review] Request finished and saved flag.');
       } catch (err) {
         console.warn('Store review prompt failed:', err);
       }
